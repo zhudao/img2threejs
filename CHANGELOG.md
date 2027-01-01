@@ -97,6 +97,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same rule as `orchestrate_passes.py`, so a run whose `blockout` was reviewed before the flag existed goes on
   instead of being told two different current passes. A new `blockout` review still needs the flag, and
   `--require-screenshot-files` now checks that file too (#33).
+- Build parts at the size in `dimensions` (#108). `new_sculpt_spec.py` writes `transform.scale: [1, 1, 1]`
+  into every component, and that key won over `dimensions` by being there: every box, sphere or cylinder
+  came out one unit wide, and `--strict-quality` passed. `[1, 1, 1]` now gives way to usable
+  `dimensions` on those primitives. A torus and a capsule, whose unit shapes are not 1 x 1 x 1, now measure
+  what `dimensions` say. A ball given by `radius` alone stays round, a card may have `depth: 0`, and skin
+  weights and the surface that hair stands proud of follow the size that is built. Shapes drawn in
+  finished units (profiles, lathe, sweeps, paths, SDF, visual hull) and any other scale stay as they were.
+  **Your model can change when you generate its factory again.** Factories you have already generated stay
+  as they are. These change: a plain part with `[1, 1, 1]` and other `dimensions`, which is how every new
+  spec starts; without a `scale`, a torus, a capsule, a ball given by `radius`, a card with `depth: 0` and
+  how far a bone reaches; hair on a capsule. Compare after regenerating: positions, attachments and painted regions may
+  have been tuned to the old parts. Set the size you want in `dimensions`; 1, 1, 1 keeps the unit shape
+  (a torus is then 1.06 x 1.06 x 0.16, a capsule 0.7 x 1.4 x 0.7). `units` is a label and is not
+  converted, so 520 with `"mm"` is 520 scene units.
 - An attached `curve-sweep` or `tube` that authors its own path (`geometryDescriptor.curveSweep.spine`
   or `geometryDescriptor.tubePath.points`) is now built along it. Before, the attachment that strict
   quality requires on such a part replaced the curve with a straight cylinder between its endpoints
@@ -117,6 +131,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   They were used as radians, so a shoulder recorded as 15 degrees turned 139 degrees. Existing specs
   keep their rotations. An assessment that held radians needs converting before a new spec is authored
   from it, and the tool says so when the angles look like radians.
+- Turn the head of the built-in character in one piece (#74, #116, #126, #163). Skin weights came from
+  distance alone, so the lower half of the head followed the chest: a `neck` angle in the assessment
+  stretched the head by up to a quarter of its size and left the mouth in the air. A bent wrist did the
+  same to the palm and fingers. New character specs carry `rig.bones[].skin`; a spec without it, and the
+  rest pose, stay as they were.
+- Take the face along when a bone of a character turns at runtime. Parts without a bone of their own
+  (eyes, nose, ears, sockets, colliders, repeated parts) hung on pivots that stood still, so turning
+  `userData.rig.bones.head` left the face behind. The pivots now hang on their bones. Nothing moves at
+  rest or in the authored pose of a template character. Turn the bone alone: `nodes[id]` of a part with
+  a bone is now placed relative to that bone. Generate the factory again to get it.
 - Define `torso` in the character contract as shoulder line to hip line, which is what the template
   builds. Say on starting from the template that it is a neutral two-legged adult and not a reading of
   the image, and in the README that one photo is not one pass.
